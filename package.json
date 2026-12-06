@@ -9,7 +9,7 @@
     "type": "git",
     "url": "git+https://github.com/gokmency/SecureFile.git"
   },
-  "homepage": "https://github.com/gokmency/SecureFile#readme",
+  "homepage": "https://gokmency.github.io/SecureFile/",
   "keywords": [
     "encryption",
     "aes-gcm",
