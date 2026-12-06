@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Dependabot configuration for npm and GitHub Actions.
 - Security policy, contribution guide, code of conduct, issue templates, and pull request template.
 - Encrypted file format specification in `docs/FORMAT.md`.
+- GitHub Pages demo deployment at https://gokmency.github.io/SecureFile/.
 - English README with a Turkish summary, security model, and cryptographic parameters.
 
 ### Changed

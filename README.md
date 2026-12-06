@@ -2,6 +2,8 @@
 
 **Client-side file encryption that never uploads your files.**
 
+[**Live demo**](https://gokmency.github.io/SecureFile/) · [Source code](https://github.com/gokmency/SecureFile) · [v1.0.0 release](https://github.com/gokmency/SecureFile/releases/tag/v1.0.0)
+
 SecureFile encrypts and decrypts files entirely in the browser with the Web Crypto API. No server, no account, no telemetry, no third-party scripts.
 
 [![CI](https://github.com/gokmency/SecureFile/actions/workflows/ci.yml/badge.svg)](https://github.com/gokmency/SecureFile/actions/workflows/ci.yml)
