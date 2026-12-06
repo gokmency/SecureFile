@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-06
+
+### Added
+
+- Live demo at https://gokmency.github.io/SecureFile/.
+- GitHub Pages deployment workflow with a `/SecureFile/` base path.
+
+### Changed
+
+- Updated Radix UI, React Router, Tailwind CSS tooling, and other packages through the grouped Dependabot update.
+- Upgraded Vite to 8.x and vaul to 1.1.x.
+- Dependabot now holds major ESLint and React updates until the plugin ecosystem and UI are ready for them.
+
+### Security
+
+- `npm audit` still reports zero known vulnerabilities.
+
 ## [1.0.0] - 2026-12-06
 
 ### Added
@@ -14,7 +31,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Dependabot configuration for npm and GitHub Actions.
 - Security policy, contribution guide, code of conduct, issue templates, and pull request template.
 - Encrypted file format specification in `docs/FORMAT.md`.
-- GitHub Pages demo deployment at https://gokmency.github.io/SecureFile/.
 - English README with a Turkish summary, security model, and cryptographic parameters.
 
 ### Changed
