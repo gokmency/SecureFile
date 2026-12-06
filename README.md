@@ -1,76 +1,116 @@
 # SecureFile
 
-SecureFile, tamamen istemci tarafında çalışan, güvenli dosya şifreleme ve şifre çözme uygulamasıdır. Dosyalarınız hiçbir zaman cihazınızı terk etmez ve tüm işlemler tarayıcınızda gerçekleşir.
+**Client-side file encryption that never uploads your files.**
 
-![SecureFile Logo](public/favicon.svg)
+SecureFile encrypts and decrypts files entirely in the browser with the Web Crypto API. No server, no account, no telemetry, no third-party scripts.
 
-## Özellikler
+[![CI](https://github.com/gokmency/SecureFile/actions/workflows/ci.yml/badge.svg)](https://github.com/gokmency/SecureFile/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/gokmency/SecureFile/actions/workflows/codeql.yml/badge.svg)](https://github.com/gokmency/SecureFile/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gokmency/SecureFile/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gokmency/SecureFile)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-- **Güçlü Şifreleme**: AES-256-GCM şifreleme algoritması kullanarak dosyalarınızı güvenle koruyun
-- **İstemci Tarafında İşlem**: Tüm şifreleme ve şifre çözme işlemleri tarayıcınızda gerçekleşir, dosyalarınız hiçbir sunucuya yüklenmez
-- **Sıfır Veri Saklaması**: Şifreleriniz veya dosyalarınız saklanmaz veya kaydedilmez
-- **Çoklu Dosya Desteği**: Birden fazla dosyayı aynı anda işleyebilme
-- **Çok Çeşitli Format Desteği**: Belgeler, görseller, arşivler, ses ve video dosyaları dahil olmak üzere çok sayıda dosya formatını destekler
-- **Modern, Kullanıcı Dostu Arayüz**: Sürükle-bırak özelliği ve modern tasarımla kolay kullanım
+## Why
 
-## Teknolojiler
+Most "encrypt your files online" tools upload your files to a server, which defeats the point. SecureFile does the cryptography where the data already is: your browser. The encrypted `.enc` file is created locally and downloaded directly from memory.
 
-Bu proje aşağıdaki teknolojiler kullanılarak geliştirilmiştir:
+## Features
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+- **AES-256-GCM** authenticated encryption
+- **PBKDF2-HMAC-SHA256** key derivation with a random 16-byte salt per file
+- **Random 12-byte IV** for every encryption
+- Original filename and MIME type are stored **inside** the encrypted payload
+- Drag and drop, multi-file batches, progress indicators, and an operation log
+- Dark, responsive UI built with React, TypeScript, Tailwind CSS, and shadcn/ui
+- **No network requests at runtime** — no uploads, analytics, fonts, or CDN scripts
+- **Offline capable** once the app is loaded
 
-## Nasıl Çalışır?
+## Security model
 
-1. **Şifreleme**: 
-   - "Şifrele" sekmesini seçin
-   - Şifrelemek istediğiniz dosyaları sürükleyip bırakın veya seçin
-   - Güçlü bir şifre belirleyin ve onaylayın
-   - "Dosyaları Şifrele" butonuna tıklayın
-   - Şifrelenmiş .enc dosyalarınızı indirin
+### What it protects
 
-2. **Şifre Çözme**:
-   - "Şifre Çöz" sekmesini seçin
-   - .enc dosyalarınızı sürükleyip bırakın veya seçin
-   - Şifreleme yaparken kullandığınız şifreyi girin
-   - "Dosyaların Şifresini Çöz" butonuna tıklayın
-   - Orijinal dosyalarınızı indirin
+- Files at rest and in transit as `.enc` files (for example, in cloud storage or email)
+- File contents and original filenames from anyone who does not know the password
+- Integrity: GCM authentication fails if the ciphertext, salt, IV, or metadata is modified
 
-## Güvenlik Özellikleri
+### What it does not protect
 
-- **AES-256-GCM**: Hükümetler ve finansal kurumlar tarafından kullanılan, son derece güvenli şifreleme algoritması
-- **PBKDF2 Anahtar Türetme**: Rastgele salt ile brute-force saldırılarına karşı koruma
-- **Uçtan Uca Şifreleme**: Tüm işlemler tarayıcınızda gerçekleşir, hiçbir veri iletilmez
-- **Dosya Bütünlüğü**: GCM modu, şifrelenmiş dosyaların değiştirilip değiştirilmediğini doğrulamak için kimlik doğrulama sağlar
+- A compromised device, browser, or malicious extension
+- An attacker who knows or guesses the password
+- A weak password (use a long, unique passphrase)
+- Denial of service, such as deleting or corrupting the encrypted file
 
-## Proje Kurulumu
+The password is never stored. There is no recovery mechanism: **if you lose the password, the file cannot be decrypted.**
 
-```sh
-# 1. Repository'yi klonlayın
-git clone https://github.com/gokmency/SecureFile.git
+The app requires a secure browser context (HTTPS or `localhost`) because the Web Crypto API is only available there.
 
-# 2. Proje dizinine gidin
-cd SecureFile
+## Cryptographic parameters
 
-# 3. Gerekli bağımlılıkları yükleyin
-npm install
+| Parameter | Value |
+| --- | --- |
+| Cipher | AES-256-GCM |
+| Key derivation | PBKDF2-HMAC-SHA256 |
+| PBKDF2 iterations | 100,000 |
+| Salt | 16 random bytes per file |
+| IV / nonce | 12 random bytes per encryption |
+| Auth tag | 128 bits (GCM default) |
 
-# 4. Geliştirme sunucusunu başlatın
-npm run dev
+The encrypted file layout is documented in [docs/FORMAT.md](docs/FORMAT.md). The first 16 bytes are the salt, the next 12 are the IV, and the rest is the authenticated ciphertext. Salt and IV are public by design; they are not secret.
+
+## Development
+
+Requirements: Node.js 20 or newer.
+
+```bash
+npm ci
+npm run dev        # http://localhost:8080
 ```
 
-## Katkıda Bulunma
+Quality checks:
 
-Katkılara açığız! Lütfen bir pull request gönderin veya öneriniz için bir issue açın.
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm audit
+```
 
-## Lisans
+The test suite uses Vitest with jsdom and Node's Web Crypto implementation. It covers encryption/decryption round-trips, wrong passwords, tampered ciphertext, entropy calculation, and Base64 helpers.
 
-MIT
+## Project structure
 
+```
+src/
+  components/        UI components (shadcn/ui based)
+  pages/Index.tsx    main encrypt/decrypt workflow
+  utils/cryptoUtils.ts
+                     AES-GCM + PBKDF2 implementation and file format
+  utils/cryptoUtils.test.ts
+                     crypto regression tests
+docs/FORMAT.md       encrypted file format specification
+```
 
-## İletişim
+## Contributing
 
-Twitter: [@gokmeneth](https://twitter.com/gokmeneth) testt
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. For security reports, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+
+## License
+
+[MIT](LICENSE) © 2026 Burak Gökmen Çelik (gokmency)
+
+---
+
+## Türkçe
+
+**SecureFile**, dosyalarınızı tarayıcınızda AES-256-GCM ile şifreler. Dosyalar hiçbir sunucuya yüklenmez; şifreleme ve çözme işlemleri tamamen cihazınızda gerçekleşir. Hesap, takip kodu veya üçüncü taraf betiği yoktur.
+
+- AES-256-GCM ile kimliği doğrulanmış şifreleme
+- PBKDF2-HMAC-SHA256 ile anahtar türetme (100.000 tur, dosya başına rastgele 16 bayt tuz)
+- Her şifrelemede rastgele 12 bayt IV
+- Orijinal dosya adı ve türü şifreli paketin içinde saklanır
+- Çoklu dosya, sürükle-bırak, ilerleme göstergesi ve işlem günlüğü
+- Çalışma anında ağ isteği yok
+
+Şifre hiçbir yerde saklanmaz. **Şifrenizi kaybederseniz dosya kurtarılamaz.** Güvenli bağlam (HTTPS veya `localhost`) gerekir.
+
+Geliştirme: `npm ci && npm run dev`. Testler: `npm test`.

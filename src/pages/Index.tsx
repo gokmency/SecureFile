@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import FileDropZone from '@/components/FileDropZone';
@@ -30,17 +30,25 @@ const Index = () => {
   const [logs, setLogs] = useState<OperationLog[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  useEffect(() => {
-    setPassword('');
-    setConfirmPassword('');
-    if (files.length > 0) {
-      setFiles([]);
-      toast({
-        title: 'Files cleared',
-        description: 'Files have been cleared when switching mode',
-      });
-    }
-  }, [mode, files.length, toast]);
+  const handleModeChange = useCallback(
+    (value: string) => {
+      const nextMode = value as 'encrypt' | 'decrypt';
+      if (nextMode === mode) return;
+
+      setMode(nextMode);
+      setPassword('');
+      setConfirmPassword('');
+
+      if (files.length > 0) {
+        setFiles([]);
+        toast({
+          title: 'Files cleared',
+          description: 'Files have been cleared when switching mode',
+        });
+      }
+    },
+    [mode, files.length, toast]
+  );
 
   const addLog = useCallback((log: Omit<OperationLog, 'id' | 'timestamp'>) => {
     setLogs((prev) => [
@@ -419,7 +427,7 @@ const Index = () => {
         <Tabs
           defaultValue="encrypt"
           value={mode}
-          onValueChange={(value) => setMode(value as 'encrypt' | 'decrypt')}
+          onValueChange={handleModeChange}
           className="space-y-8"
         >
           <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 neo-blur">

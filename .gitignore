@@ -1,3 +1,14 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+dist-ssr
+
+# Test output
+coverage
+.vitest
+
 # Logs
 logs
 *.log
@@ -7,9 +18,10 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Local env files
+.env
+.env.*
+!.env.example
 *.local
 
 # Editor directories and files
