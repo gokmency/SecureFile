@@ -1,3 +1,7 @@
+export const PBKDF2_ITERATIONS = 100_000;
+export const SALT_BYTES = 16;
+export const IV_BYTES = 12;
+
 export interface EncryptionResult {
   ciphertext: ArrayBuffer;
   iv: ArrayBuffer;
@@ -91,14 +95,23 @@ export function base64ToArrayBuffer(base64: string): ArrayBuffer {
   return bytes.buffer;
 }
 
+function getCrypto(): Crypto {
+  if (!globalThis.crypto?.subtle) {
+    throw new Error(
+      "Web Crypto API is not available. Open the app over HTTPS or localhost."
+    );
+  }
+  return globalThis.crypto;
+}
+
 // Derive a key from a password using PBKDF2
 export async function deriveKey(
   password: string,
   salt: Uint8Array,
-  iterations: number = 100000
+  iterations: number = PBKDF2_ITERATIONS
 ): Promise<CryptoKey> {
   // Convert password to a key
-  const passwordKey = await window.crypto.subtle.importKey(
+  const passwordKey = await getCrypto().subtle.importKey(
     'raw',
     new TextEncoder().encode(password),
     { name: 'PBKDF2' },
@@ -107,7 +120,7 @@ export async function deriveKey(
   );
 
   // Derive an AES-GCM key using PBKDF2
-  return await window.crypto.subtle.deriveKey(
+  return await getCrypto().subtle.deriveKey(
     {
       name: 'PBKDF2',
       salt,
@@ -123,12 +136,12 @@ export async function deriveKey(
 
 // Generate a random salt
 export function generateSalt(): Uint8Array {
-  return window.crypto.getRandomValues(new Uint8Array(16));
+  return getCrypto().getRandomValues(new Uint8Array(SALT_BYTES));
 }
 
 // Generate a random initialization vector
 export function generateIV(): Uint8Array {
-  return window.crypto.getRandomValues(new Uint8Array(12));
+  return getCrypto().getRandomValues(new Uint8Array(IV_BYTES));
 }
 
 // Encrypt a file using AES-GCM
@@ -168,9 +181,9 @@ export async function encryptFile(
   // Encode metadata
   const metadataBytes = new TextEncoder().encode(metadataString);
   
-  // Create a header with 4 bytes for the metadata length
-  const metadataLength = new Uint32Array([metadataBytes.length]);
-  const headerBytes = new Uint8Array(metadataLength.buffer);
+  // Create a 4-byte little-endian header for the metadata length
+  const headerBytes = new Uint8Array(4);
+  new DataView(headerBytes.buffer).setUint32(0, metadataBytes.length, true);
   
   // Combine the header, metadata, and file data
   const data = new Uint8Array(
@@ -182,7 +195,7 @@ export async function encryptFile(
   
   // Encrypt the data
   try {
-    const ciphertext = await window.crypto.subtle.encrypt(
+    const ciphertext = await getCrypto().subtle.encrypt(
       { name: 'AES-GCM', iv },
       key,
       data
@@ -202,32 +215,38 @@ export async function decryptFile(
   onProgress?: (progress: number) => void
 ): Promise<DecryptionResult> {
   try {
-    // İlk 16 bytes salt ve sonraki 12 bytes IV değerini içerir
+    // Layout: salt (16 bytes) || IV (12 bytes) || AES-GCM ciphertext
     const encryptedDataBytes = new Uint8Array(encryptedData);
+
+    if (encryptedDataBytes.byteLength <= SALT_BYTES + IV_BYTES) {
+      throw new Error('Invalid encrypted file.');
+    }
     
-    // Salt ve IV değerlerini dosyanın başından çıkarıyoruz
-    const salt = encryptedDataBytes.slice(0, 16);
-    const iv = encryptedDataBytes.slice(16, 28);
+    // Salt and IV are stored at the start of the file.
+    const salt = encryptedDataBytes.slice(0, SALT_BYTES);
+    const iv = encryptedDataBytes.slice(SALT_BYTES, SALT_BYTES + IV_BYTES);
     
-    // Geriye kalan kısım şifrelenmiş veridir
-    const ciphertext = encryptedDataBytes.slice(28);
+    // The rest is authenticated ciphertext.
+    const ciphertext = encryptedDataBytes.slice(SALT_BYTES + IV_BYTES);
     
-    // Şifreden anahtar türetme
+    // Derive the key from the password.
     const key = await deriveKey(password, salt);
     
     try {
-      // Şifrelenmiş veriyi çözme
-      const decrypted = await window.crypto.subtle.decrypt(
+      // Decrypt the payload.
+      const decrypted = await getCrypto().subtle.decrypt(
         { name: 'AES-GCM', iv },
         key,
         ciphertext
       );
       
-      // İlk 4 byte meta veri uzunluğunu içerir
-      const metadataLengthBytes = new Uint8Array(decrypted, 0, 4);
-      const metadataLength = new Uint32Array(metadataLengthBytes.buffer)[0];
+      // First 4 bytes are the little-endian metadata length.
+      const metadataLength = new DataView(decrypted, 0, 4).getUint32(0, true);
+      if (metadataLength > decrypted.byteLength - 4) {
+        throw new Error('Invalid encrypted file.');
+      }
       
-      // Sonraki byte'lar meta veriyi içerir
+      // The next `metadataLength` bytes hold the JSON metadata.
       const metadataBytes = new Uint8Array(decrypted, 4, metadataLength);
       const metadataString = new TextDecoder().decode(metadataBytes);
       const metadata = JSON.parse(metadataString) as {
